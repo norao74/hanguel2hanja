@@ -1,1 +1,0 @@
-# hanguel2hanja
