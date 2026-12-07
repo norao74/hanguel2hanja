@@ -1,0 +1,51 @@
+{
+  "built": "2026-12-07",
+  "builder": "build_dict.py v3",
+  "stdict": {
+    "input": "stdict",
+    "lastBuildDate": "20260605 01:06:01",
+    "total": "436578"
+  },
+  "krdict": {
+    "input": "krdict",
+    "creationDate": "2026/06/19 12:38:52"
+  },
+  "frequency": "현대 국어 사용 빈도 조사(국립국어연구원 2002), 공공누리 제1유형",
+  "opendict": {
+    "input": "od.tsv"
+  },
+  "libhangul_fallback": true,
+  "counts": {
+    "hanja_words": 274324,
+    "hanja_pairs": 327702,
+    "hanja_pairs_by_src": {
+      "kr": 21680,
+      "std": 203964,
+      "freq": 9242,
+      "od": 70139,
+      "lh": 22677
+    },
+    "chars": 556,
+    "native": 69273,
+    "loan_words": 36230,
+    "mixed_words": 82236,
+    "std_고유어": 74895,
+    "std_한자어": 236391,
+    "std_혼종어": 74542,
+    "std_외래어": 20475,
+    "loan_skipped": 8119,
+    "hanja_len_mismatch": 938,
+    "phrase_compound": 44316,
+    "mixed_skipped": 3002,
+    "mixed_unaligned": 173,
+    "loan_skipped_lang": 610,
+    "od_한자어": 77043,
+    "od_외래어": 26341,
+    "od_혼종어": 20884,
+    "od_고유어": 5161,
+    "od_component_loans": 1181,
+    "kr_only_pairs": 255,
+    "freq_only_pairs": 2582
+  },
+  "license": "NIKL dictionaries: CC BY-SA 2.0 KR (examples and media not used)"
+}

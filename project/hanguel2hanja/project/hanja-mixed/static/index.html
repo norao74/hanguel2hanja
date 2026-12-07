@@ -30,13 +30,25 @@
   .card h2{font-size:.74rem;letter-spacing:.16em;color:var(--muted);margin:0 0 10px;font-weight:600;text-transform:uppercase}
   textarea{width:100%;min-height:230px;border:0;outline:0;resize:vertical;background:transparent;color:var(--ink);
            font-family:var(--serif);font-size:1.06rem;line-height:2}
-  #out{min-height:230px;font-family:var(--serif);font-size:1.06rem;line-height:2;word-break:keep-all}
+  .box{position:relative}
+  .box textarea{padding-right:34px}
+  #out{min-height:230px;padding-bottom:40px;font-family:var(--serif);font-size:1.06rem;line-height:2;word-break:keep-all}
   #out .w{cursor:pointer;border-bottom:1px dotted transparent;padding:0 1px;border-radius:3px}
   #out .w:hover{background:rgba(47,93,80,.12)}
   #out .w.low{border-bottom-color:var(--warn)}
   #out .w.est{font-style:italic}
   #out .w.sel{background:rgba(47,93,80,.2)}
+  .ibtn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);color:var(--muted);
+        border-radius:999px;height:30px;padding:0 10px;font-size:.78rem;cursor:pointer;line-height:1}
+  .ibtn:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}
+  .ibtn:disabled{opacity:.4;cursor:default}
+  .ibtn svg{width:15px;height:15px;flex:none}
+  #clear{position:absolute;top:0;right:0;width:30px;padding:0;justify-content:center;display:none}
+  #clear.show{display:inline-flex}
+  #copy{position:absolute;right:0;bottom:0}
+  #copy.done{color:var(--accent);border-color:var(--accent)}
   .hz{color:var(--hanja)}
+  #out .w.lw .hz{color:var(--accent)}
   .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
   .bar .grow{flex:1}
   .pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:.84rem;cursor:pointer}
@@ -86,12 +98,23 @@
   <div class="cols">
     <section class="card">
       <h2 data-i18n="input">한글 입력</h2>
-      <textarea id="src" spellcheck="false" placeholder="여기에 한글 문장을 입력하세요… (여러 문단도 됩니다)"></textarea>
+      <div class="box">
+        <textarea id="src" spellcheck="false" placeholder="여기에 한글 문장을 입력하세요… (여러 문단도 됩니다)"></textarea>
+        <button class="ibtn" id="clear" type="button" data-i18n-title="clear" data-i18n-aria="clear" title="지우기" aria-label="지우기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
       <div class="ex" id="examples"></div>
     </section>
     <section class="card">
       <h2 data-i18n="output">변환 결과</h2>
-      <div id="out"></div>
+      <div class="box">
+        <div id="out"></div>
+        <button class="ibtn" id="copy" type="button" data-i18n-title="copy" title="복사">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          <span id="copyl" data-i18n="copy">복사</span>
+        </button>
+      </div>
       <div class="stat" id="stats"></div>
     </section>
   </div>
@@ -103,8 +126,9 @@
       <button data-mode="ruby" data-i18n="m3">經濟〔경제〕</button>
     </div>
     <label class="opt"><input type="checkbox" id="guess" checked><span data-i18n="optGuess">사전에 없는 파생어 추정</span></label>
+    <label class="opt"><input type="checkbox" id="foreign" checked><span data-i18n="optForeign">외래어·혼종어 원문 병기 pink(핑크)</span></label>
+    <label class="opt"><input type="checkbox" id="proper"><span data-i18n="optProper">지명·인명도 전사 東Asia(동아시아)</span></label>
     <div class="grow"></div>
-    <button class="pill" id="copy" data-i18n="copy">복사</button>
     <button class="pill primary" id="go" data-i18n="convert">변환</button>
   </div>
 
@@ -117,23 +141,23 @@
 const $ = s => document.querySelector(s);
 const I18N = {
   ko:{sub:"Hangul → Hanja mixed script · 한글 → 국한문혼용",input:"한글 입력",output:"변환 결과",
-      m1:"漢字 치환",m2:"經濟(경제)",m3:"經濟〔경제〕",optGuess:"사전에 없는 파생어 추정",
-      copy:"복사",copied:"복사됨",convert:"변환",ex:"예문:",cands:"同音 후보 (클릭하여 선택)",dictView:"사전에서 보기",hint:"새 탭에서 열립니다 · 釋義는 외부 사전에서",
-      stats:(s)=>`변환 어절 <b>${s.words}</b> · 漢字 <b>${s.hanja}</b>자 · 확신 낮음 <b>${s.low}</b> · 추정 <b>${s.est}</b>`,
+      m1:"漢字 치환",m2:"經濟(경제)",m3:"經濟〔경제〕",optGuess:"사전에 없는 파생어 추정",optForeign:"외래어·혼종어 원문 병기 pink(핑크)",optProper:"지명·인명도 전사 東Asia(동아시아)",
+      copy:"복사",copied:"복사됨",clear:"지우기",convert:"변환",ex:"예문:",cands:"同音 후보 (클릭하여 선택)",dictView:"사전에서 보기",hint:"새 탭에서 열립니다 · 釋義는 외부 사전에서",
+      stats:(s)=>`변환 어절 <b>${s.words}</b> · 漢字 <b>${s.hanja}</b>자 · 확신 낮음 <b>${s.low}</b> · 추정 <b>${s.est}</b> · 외래어·혼종어 <b>${s.loan}</b>`,
       info:"밑줄 친 어절은 확신도가 낮거나 추정한 말입니다. 클릭하면 동음 후보를 고를 수 있습니다.",
-      foot:"사전: libhangul hanja.txt (BSD-3, © Choe Hwanjin) · 국립국어원 표준국어대사전·한국어기초사전 (CC BY-SA) · 형태소 분석: kiwipiepy/Kiwi. 고유어·조사·어미는 한글로 남깁니다."},
+      foot:"사전: libhangul hanja.txt (BSD-3, © Choe Hwanjin) · 국립국어원 표준국어대사전·한국어기초사전·우리말샘(보충) (CC BY-SA) · 형태소 분석: kiwipiepy/Kiwi. 고유어·조사·어미는 한글로 남깁니다."},
   zh:{sub:"韩文 → 汉谚混写 · 汉谚混写转换器",input:"韩文输入",output:"转换结果",
-      m1:"汉字替换",m2:"經濟(경제)",m3:"經濟〔경제〕",optGuess:"推测词典外的派生词",
-      copy:"复制",copied:"已复制",convert:"转换",ex:"例句：",cands:"同音候选（点击选择）",dictView:"在外部词典中查看",hint:"在新标签页打开 · 释义见外部词典",
-      stats:(s)=>`转换词 <b>${s.words}</b> · 汉字 <b>${s.hanja}</b>字 · 低置信 <b>${s.low}</b> · 推测 <b>${s.est}</b>`,
+      m1:"汉字替换",m2:"經濟(경제)",m3:"經濟〔경제〕",optGuess:"推测词典外的派生词",optForeign:"外来词/混合词转写 pink(핑크)",optProper:"地名/人名也转写 東Asia(동아시아)",
+      copy:"复制",copied:"已复制",clear:"清除",convert:"转换",ex:"例句：",cands:"同音候选（点击选择）",dictView:"在外部词典中查看",hint:"在新标签页打开 · 释义见外部词典",
+      stats:(s)=>`转换词 <b>${s.words}</b> · 汉字 <b>${s.hanja}</b>字 · 低置信 <b>${s.low}</b> · 推测 <b>${s.est}</b> · 外来词/混合词 <b>${s.loan}</b>`,
       info:"带下划线的词为低置信或推测词，点击可选择同音候选。",
-      foot:"词典：libhangul hanja.txt (BSD-3, © Choe Hwanjin) · 韩国国立国语院《标准国语大词典》《韩国语基础词典》(CC BY-SA) · 形态分析：kiwipiepy/Kiwi。固有词、助词与词尾保留韩文。"},
+      foot:"词典：libhangul hanja.txt (BSD-3, © Choe Hwanjin) · 韩国国立国语院《标准国语大词典》《韩国语基础词典》《우리말샘》(补充) (CC BY-SA) · 形态分析：kiwipiepy/Kiwi。固有词、助词与词尾保留韩文。"},
   en:{sub:"Hangul → Hanja mixed script converter",input:"Hangul input",output:"Mixed script",
-      m1:"Replace",m2:"經濟(경제)",m3:"經濟〔경제〕",optGuess:"Guess derived words",
-      copy:"Copy",copied:"Copied",convert:"Convert",ex:"Examples:",cands:"Homophone candidates (click)",dictView:"Look up in dictionaries",hint:"Opens in a new tab · definitions come from the dictionary site",
-      stats:(s)=>`words <b>${s.words}</b> · hanja <b>${s.hanja}</b> · low confidence <b>${s.low}</b> · guessed <b>${s.est}</b>`,
+      m1:"Replace",m2:"經濟(경제)",m3:"經濟〔경제〕",optGuess:"Guess derived words",optForeign:"Loanword transcription pink(핑크)",optProper:"Also place/person names 東Asia(동아시아)",
+      copy:"Copy",copied:"Copied",clear:"Clear",convert:"Convert",ex:"Examples:",cands:"Homophone candidates (click)",dictView:"Look up in dictionaries",hint:"Opens in a new tab · definitions come from the dictionary site",
+      stats:(s)=>`words <b>${s.words}</b> · hanja <b>${s.hanja}</b> · low confidence <b>${s.low}</b> · guessed <b>${s.est}</b> · loanwords/mixed <b>${s.loan}</b>`,
       info:"Underlined words are uncertain or guessed. Click one to pick another reading.",
-      foot:"Dictionaries: libhangul hanja.txt (BSD-3, © Choe Hwanjin), National Institute of Korean Language Standard/Basic Korean Dictionary (CC BY-SA). Tagger: kiwipiepy/Kiwi. Native words, particles and endings stay in Hangul."}
+      foot:"Dictionaries: libhangul hanja.txt (BSD-3, © Choe Hwanjin), National Institute of Korean Language Standard/Basic Korean Dictionary and Urimalsaem (supplement) (CC BY-SA). Tagger: kiwipiepy/Kiwi. Native words, particles and endings stay in Hangul."}
 };
 /* 외부 사전: 종류와 URL 형식 (h = 검색어) */
 const DICTS = [
@@ -165,11 +189,13 @@ function applyI18n(){
   document.querySelectorAll("[data-i18n]").forEach(el=>{
     const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v;
   });
+  document.querySelectorAll("[data-i18n-title]").forEach(el=>{ el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(el=>{ el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
   $("#foot").innerHTML = t("foot") + "<br>" + t("info");
   $("#examples").innerHTML = t("ex") + " " +
     EXAMPLES[lang].map((e,i)=>`<button data-ex="${i}">${i+1}</button>`).join("");
   document.querySelectorAll("#examples button").forEach(b=>{
-    b.onclick = ()=>{ $("#src").value = EXAMPLES[lang][+b.dataset.ex]; run(); };
+    b.onclick = ()=>{ $("#src").value = EXAMPLES[lang][+b.dataset.ex]; syncClear(); run(); };
   });
 }
 
@@ -179,18 +205,29 @@ function renderPill(){
 
 function render(){
   const out = $("#out"); out.innerHTML = "";
-  let stat = {words:0, hanja:0, low:0, est:0};
+  let stat = {words:0, hanja:0, low:0, est:0, loan:0};
   segs.forEach((sg, i)=>{
     if (sg.t === "plain"){
       out.appendChild(document.createTextNode(sg.text)); return;
     }
     stat.words++; stat.hanja += [...sg.hj].filter(c=>/[\u4e00-\u9fff\u3400-\u4dbf]/.test(c)).length;
-    if (sg.tier > 7) stat.low++;
+    if (sg.tier > 8) stat.low++;
+    const isLoan = sg.kind && sg.kind !== "hanja";
+    if (isLoan) stat.loan++;
     if (sg.est) stat.est++;
     const hj = overrides[i] || sg.hj;
     const span = document.createElement("span");
-    span.className = "w" + (sg.tier > 7 ? " low":"") + (sg.est ? " est":"");
+    span.className = "w" + (sg.tier > 8 ? " low":"") + (sg.est ? " est":"") + (isLoan ? " lw":"");
     span.dataset.i = i;
+    if (isLoan){                 // 외래어·혼종어: 원문(한글) 병기가 기본. 텍스트 노드로만 조립(원문이 로마자라서 innerHTML 금지)
+      const a = document.createElement("span"); a.className = "hz"; a.textContent = hj;
+      const b = document.createElement("span"); b.style.cssText = "font-size:.85em;color:var(--muted)";
+      b.textContent = "(" + sg.hg + ")";
+      span.append(a, b);
+      span.onclick = e => showPop(e, i, span);
+      out.appendChild(span);
+      return;
+    }
     let html;
     if (mode === "replace") html = `<span class="hz">${hj}</span>`;
     else if (mode === "paren") html = `<span class="hz">${hj}</span><span style="font-size:.85em;color:var(--muted)">(${sg.hg})</span>`;
@@ -220,7 +257,7 @@ function showPop(ev, i, span){
        <span class="hz">${c.h}</span><span class="tg">${c.tier<=3?"★★★":c.tier<=6?"★★":"★"}</span></div>`).join("")
     + `<div class="dic"><h4>${t("dictView")}</h4>
          <div class="dicg"><span class="lbl">한글</span>${dictLinks("hangul", sg.hg)}</div>
-         <div class="dicg"><span class="lbl">漢字</span>${dictLinks("hanja", chosen)}</div>
+         ${sg.kind && sg.kind !== "hanja" ? "" : `<div class="dicg"><span class="lbl">漢字</span>${dictLinks("hanja", chosen)}</div>`}
          <div class="hint">${t("hint")}</div></div>`;
   const r = span.getBoundingClientRect();
   pop.style.display = "block";
@@ -248,7 +285,7 @@ async function run(){
   $("#go").disabled = true; $("#go").textContent = "…";
   try{
     const r = await fetch("/api/convert", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({text, guess: $("#guess").checked})});
+      body: JSON.stringify({text, guess: $("#guess").checked, foreign: $("#foreign").checked, proper_loans: $("#proper").checked})});
     const data = await r.json();
     segs = data.segments;
     // 原文末尾换行 등 유지
@@ -260,14 +297,43 @@ let timer;
 $("#src").addEventListener("input", ()=>{ clearTimeout(timer); timer = setTimeout(run, 350); });
 $("#go").onclick = run;
 $("#guess").onchange = run;
+$("#foreign").onchange = ()=>{ $("#proper").disabled = !$("#foreign").checked; run(); };
+$("#proper").onchange = run;
 document.querySelectorAll(".modes button").forEach(b=>{
   b.onclick = ()=>{ mode = b.dataset.mode; renderPill(); render(); };
 });
+/* 화면에 보이는 그대로의 텍스트(표기 방식·외래어 병기 포함) */
+function displayText(){
+  return segs.map((sg,i)=>{
+    if (sg.t === "plain") return sg.text;
+    const hj = overrides[i] || sg.hj;
+    if (sg.kind && sg.kind !== "hanja") return hj + "(" + sg.hg + ")";
+    return mode === "paren" ? hj + "(" + sg.hg + ")" : mode === "ruby" ? hj + "〔" + sg.hg + "〕" : hj;
+  }).join("");
+}
+async function copyText(txt){
+  try{ await navigator.clipboard.writeText(txt); return true; }catch(e){}
+  const ta = document.createElement("textarea");           // 구형 브라우저·iframe 대비
+  ta.value = txt; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta);
+  ta.select(); let ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){}
+  ta.remove(); return ok;
+}
 $("#copy").onclick = async ()=>{
-  const txt = segs.map((s,i)=> s.t==="plain" ? s.text : (overrides[i] || s.hj)).join("");
-  try{ await navigator.clipboard.writeText(txt); $("#copy").textContent = t("copied");
-       setTimeout(()=>$("#copy").textContent = t("copy"), 1200); }catch(e){}
+  if (!segs.length) return;
+  if (await copyText(displayText())){
+    $("#copy").classList.add("done"); $("#copyl").textContent = t("copied");
+    setTimeout(()=>{ $("#copy").classList.remove("done"); $("#copyl").textContent = t("copy"); }, 1200);
+  }
 };
+function syncClear(){ $("#clear").classList.toggle("show", !!$("#src").value); }
+$("#clear").onclick = ()=>{
+  clearTimeout(timer);
+  $("#src").value = ""; segs = []; overrides = {};
+  $("#pop").style.display = "none";
+  render(); syncClear(); $("#src").focus();
+};
+$("#src").addEventListener("input", syncClear);
 document.querySelectorAll(".lang button").forEach(b=>{
   b.onclick = ()=>{ lang = b.dataset.lang;
     document.querySelectorAll(".lang button").forEach(x=>x.classList.toggle("on", x===b));
@@ -278,6 +344,7 @@ document.querySelectorAll(".lang button").forEach(b=>{
 
 applyI18n();
 $("#src").value = EXAMPLES.ko[1];
+syncClear();
 run();
 // 엔진 정보 표시
 fetch("/api/version").then(r=>r.json()).then(v=>{

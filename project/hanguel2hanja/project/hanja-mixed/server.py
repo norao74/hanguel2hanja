@@ -17,14 +17,17 @@ conv = Converter()                       # 사전 + 형태소 분석기를 1회 
 class Req(BaseModel):
     text: str
     guess: bool = True
+    foreign: bool = True        # 외래어·혼종어 원문 병기 (pink(핑크), pink色(핑크색))
+    proper_loans: bool = False  # 지명·인명 외래어·혼종어도 로마자로 (Asia(아시아), 東Asia(동아시아))
     rate: float = 1.0
 
 
 @app.post("/api/convert")
 def api_convert(req: Req):
     """문장을 '구간(segment)' 목록으로 반환한다. 후보 선택은 브라우저에서 처리."""
-    conv.guess = req.guess
-    segs, stats = conv.segments(req.text)
+    # 공유 Converter 의 상태를 바꾸지 않고 요청별 옵션을 전달한다(스레드 안전)
+    segs, stats = conv.segments(req.text, guess=req.guess, foreign=req.foreign,
+                              proper_loans=req.proper_loans)
     if req.rate < 1.0:                     # 한자화 비율 제한
         words = [g for g in segs if g["t"] == "word"]
         keep = max(1, int(round(len(words) * req.rate)))
@@ -35,11 +38,14 @@ def api_convert(req: Req):
 
 @app.get("/api/version")
 def version():
-    return {"engine": "kiwipiepy(Kiwi) + libhangul hanja.txt + 국립국어원 사전",
-            "words": len(conv.d.words), "kiwi": conv.analyzer is not None,
-            "sources": ["libhangul hanja.txt (BSD-3, © Choe Hwanjin)",
-                        "국립국어원 표준국어대사전·한국어기초사전 (CC BY-SA)",
-                        "Unicode Unihan", "kiwipiepy / Kiwi"]}
+    return {"engine": "kiwipiepy(Kiwi) + 국립국어원 표준국어대사전·한국어기초사전·현대 국어 사용 빈도 조사",
+            "words": len(conv.d.words), "loan": len(conv.d.loans), "mixed": len(conv.d.mixed),
+            "kiwi": conv.analyzer is not None, "data": conv.d.sources,
+            "sources": ["국립국어원 표준국어대사전·한국어기초사전 (CC BY-SA 2.0 KR)",
+                        "국립국어원 우리말샘 일반어 — 보충용 (CC BY-SA 2.0 KR)",
+                        "국립국어원 현대 국어 사용 빈도 조사 (공공누리 1유형)",
+                        "libhangul hanja.txt (BSD-3, © Choe Hwanjin) — NIKL에 없는 말의 보충용",
+                        "kiwipiepy / Kiwi"]}
 
 
 @app.get("/", response_class=HTMLResponse)
